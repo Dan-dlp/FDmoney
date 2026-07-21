@@ -1,7 +1,7 @@
 [project]
 name = "fdmoney"
-version = "0.1.0"
-description = "个性化量化交易系统 - 双数据源(Tushare + 免费爬虫), 策略引擎, 回测, 风控"
+version = "0.2.0"
+description = "个性化量化交易系统 - 双数据源(Tushare + 免费爬虫), 技术分析, 全市场扫描, 早盘/收盘报告, Streamlit 前端"
 requires-python = ">=3.10"
 dependencies = [
     "tushare>=1.4.0",
@@ -13,6 +13,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "loguru>=0.7.0",
     "pydantic>=2.0.0",
+    "streamlit>=1.28.0",
 ]
 
 [project.optional-dependencies]
