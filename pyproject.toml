@@ -1,0 +1,44 @@
+[project]
+name = "fdmoney"
+version = "0.1.0"
+description = "个性化量化交易系统 - 双数据源(Tushare + 免费爬虫), 策略引擎, 回测, 风控"
+requires-python = ">=3.10"
+dependencies = [
+    "tushare>=1.4.0",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "mootdx>=0.11.0",
+    "requests>=2.31.0",
+    "stockstats>=0.6.0",
+    "python-dotenv>=1.0.0",
+    "loguru>=0.7.0",
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "ruff>=0.3.0",
+    "jupyter>=1.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["fdmoney*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
