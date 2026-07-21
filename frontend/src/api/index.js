@@ -16,6 +16,10 @@ export default {
   scanMarket(params) { return api.post('/scan/market', params) },
   scanNews(codes) { return api.post('/scan/news', { codes }) },
 
+  // 图表
+  getKline(code, start) { return api.get('/chart/kline', { params: { code, start } }) },
+  getSentimentChart() { return api.get('/chart/sentiment') },
+
   // 报告
   getMorningReport(codes) { return api.post('/report/morning', { codes }) },
   getClosingReport(codes) { return api.post('/report/closing', { codes }) },

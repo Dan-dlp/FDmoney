@@ -17,6 +17,8 @@ from fdmoney.scanner.engine import MarketScanner
 from fdmoney.report.generator import ReportGenerator
 from fdmoney.data.tushare_client import tushare
 
+from fdmoney.analysis.indicators import calc_all_indicators, detect_signals
+
 app = FastAPI(title="FDmoney API", version="0.3.0")
 
 app.add_middleware(
@@ -207,6 +209,87 @@ def stock_basic():
     if df is not None:
         return df[["ts_code", "symbol", "name", "industry", "area"]].to_dict("records")
     return []
+
+
+# ═══════════════════════════════════════════
+# 图表数据 API
+# ═══════════════════════════════════════════
+
+@app.get("/api/chart/kline")
+def chart_kline(code: str = "600519", start: str = "20250101", end: str = ""):
+    """K线数据 + 技术指标 + 信号。前端 ECharts 直接用。"""
+    ts_code = f"{code}.{'SH' if code.startswith('6') else 'SZ'}"
+    df = tushare.daily(ts_code=ts_code, start_date=start)
+    if df is None or len(df) < 2:
+        return {"candles": [], "signals": [], "ma": {}}
+
+    df = df.sort_values("trade_date")
+    df = calc_all_indicators(df)
+
+    # 检测所有历史信号
+    signals = []
+    for i in range(30, len(df)):
+        sub = df.iloc[: i + 1]
+        sig = detect_signals(sub)
+        date_str = str(sub.iloc[-1]["trade_date"])
+        if sig.macd_golden_cross:
+            signals.append({"date": date_str, "type": "macd_golden", "label": "MACD金叉"})
+        if sig.macd_death_cross:
+            signals.append({"date": date_str, "type": "macd_death", "label": "MACD死叉"})
+        if sig.ma_golden_cross:
+            signals.append({"date": date_str, "type": "ma_golden", "label": "MA金叉"})
+        if sig.strong_buy:
+            signals.append({"date": date_str, "type": "strong_buy", "label": "🔥强买"})
+
+    # candles: [open, close, low, high] 格式
+    candles = []
+    ma5, ma10, ma20, ma60 = [], [], [], []
+    dates = []
+    for _, row in df.iterrows():
+        dates.append(str(row["trade_date"]))
+        candles.append([
+            float(row["open"]), float(row["close"]),
+            float(row["low"]), float(row["high"]),
+        ])
+        ma5.append(float(row.get("ma5", 0) or 0))
+        ma10.append(float(row.get("ma10", 0) or 0))
+        ma20.append(float(row.get("ma20", 0) or 0))
+        ma60.append(float(row.get("ma60", 0) or 0))
+
+    return {
+        "name": code,
+        "dates": dates,
+        "candles": candles,
+        "signals": signals[-20:],  # 最近20个信号
+        "ma": {"ma5": ma5, "ma10": ma10, "ma20": ma20, "ma60": ma60},
+        "latest_rsi": float(df.iloc[-1].get("rsi14", 50)),
+        "latest_macd": {
+            "dif": float(df.iloc[-1].get("dif", 0)),
+            "dea": float(df.iloc[-1].get("dea", 0)),
+            "hist": float(df.iloc[-1].get("macd_hist", 0)),
+        },
+        "latest_kdj": {
+            "k": float(df.iloc[-1].get("kdj_k", 50)),
+            "d": float(df.iloc[-1].get("kdj_d", 50)),
+            "j": float(df.iloc[-1].get("kdj_j", 50)),
+        },
+    }
+
+
+@app.get("/api/chart/sentiment")
+def chart_sentiment():
+    """涨停情绪数据（兼容周末无数据返回默认值）"""
+    try:
+        from fdmoney.data.free_sources import limit_up_pool, em_get
+        pool = limit_up_pool()
+        # 按连板数统计
+        board_stats = {}
+        for s in (pool or []):
+            b = int(s.get("c", 0) or 0)
+            board_stats[b] = board_stats.get(b, 0) + 1
+        return {"pool": pool[:30], "board_dist": board_stats}
+    except:
+        return {"pool": [], "board_dist": {}}
 
 
 # ═══════════════════════════════════════════
