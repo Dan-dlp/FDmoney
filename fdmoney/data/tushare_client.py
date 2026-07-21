@@ -68,6 +68,8 @@ class TushareClient:
 
         df = func(**params)
         if df is not None and not df.empty:
+            if "vol" in df.columns:
+                df = df.rename(columns={"vol": "volume"})
             df.to_parquet(cache_file)
             logger.info(f"已缓存 {len(df)} 条日线: {cache_file}")
         return df

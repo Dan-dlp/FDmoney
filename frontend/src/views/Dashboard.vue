@@ -107,6 +107,7 @@ const quotes = ref([])
 const ztPool = ref([])
 const boardDist = ref({})
 const activeCode = ref('600519')
+const watchlist = ref(['600519', '000001', '300750', '000858', '601318'])
 
 const fmtPct = (v) => v != null ? (v * 100).toFixed(0) + '%' : '—'
 

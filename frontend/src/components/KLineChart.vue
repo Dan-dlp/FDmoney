@@ -1,7 +1,7 @@
 <template>
   <div class="chart-card card card-gold">
     <div class="card-header">
-      <span class="card-title">📈 {{ name }} K线图</span>
+      <span class="card-title">📈 {{ displayName }} K线图</span>
       <div style="display:flex;gap:6px">
         <button v-for="p in periods" :key="p" class="btn btn-secondary" style="padding:4px 10px;font-size:0.75rem"
           :class="{ 'btn-primary': period === p }" @click="period = p; load()">
@@ -55,6 +55,7 @@ const chartDom = ref(null)
 const loading = ref(false)
 const period = ref('6M')
 const chartData = ref(null)
+const displayName = ref(props.code)
 let chart = null
 
 const periods = ['1M', '3M', '6M', '1Y']
@@ -209,10 +210,13 @@ const renderChart = () => {
   chart.setOption(option, true)
 }
 
-watch(() => props.code, () => { name.value = props.code; load() }, { immediate: false })
+watch(() => props.code, (newCode) => {
+  displayName.value = props.name || newCode
+  load()
+})
 
 onMounted(() => {
-  name.value = props.code
+  displayName.value = props.name || props.code
   load()
 })
 

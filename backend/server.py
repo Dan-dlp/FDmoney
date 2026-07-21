@@ -79,8 +79,24 @@ def market_quotes(codes: str = ""):
 @app.get("/api/market/limit-up")
 def market_limit_up():
     """涨停池"""
-    pool = limit_up_pool()
-    return pool[:30] if pool else []
+    try:
+        pool = limit_up_pool()
+        # 安全序列化：确保所有值都是 JSON 兼容的
+        result = []
+        for s in (pool or [])[:30]:
+            if not isinstance(s, dict):
+                continue
+            result.append({
+                "n": str(s.get("n", "")),
+                "c": str(s.get("c", "")),
+                "p": float(s.get("p", 0) or 0),
+                "lbc": int(s.get("lbc", 0) or 0),
+                "fbt": float(s.get("fbt", 0) or 0),
+                "hybk": str(s.get("hybk", "")),
+            })
+        return result
+    except Exception as e:
+        return []
 
 
 # ═══════════════════════════════════════════
