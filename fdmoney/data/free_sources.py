@@ -143,46 +143,44 @@ def limit_up_pool(date: str | None = None) -> list[dict]:
 
 def limit_up_sentiment(date: str | None = None) -> dict:
     """涨停情绪: 炸板率、连板高度、晋级率"""
-    # 涨停池 + 炸板池 + 昨涨停池 → 组合计算
-    pool_zt = em_get(
-        "https://push2ex.eastmoney.com/getTopicZTPool",
-        {"ut": "7eea3edcaed734bea", "pageSize": 500, "sort": "fbt", "fid": "fbt", "po": 1},
-    )
-    pool_zb = em_get(
-        "https://push2ex.eastmoney.com/getTopicZBPool",
-        {"ut": "7eea3edcaed734bea", "pageSize": 200, "sort": "fbt", "fid": "fbt", "po": 1},
-    )
-    pool_yzt = em_get(
-        "https://push2ex.eastmoney.com/getTopicYzPool",
-        {"ut": "7eea3edcaed734bea", "pageSize": 200, "sort": "fbt", "fid": "fbt", "po": 1},
-    )
+    try:
+        pool_zt = em_get(
+            "https://push2ex.eastmoney.com/getTopicZTPool",
+            {"ut": "7eea3edcaed734bea", "pageSize": 500, "sort": "fbt", "fid": "fbt", "po": 1},
+        )
+        pool_zb = em_get(
+            "https://push2ex.eastmoney.com/getTopicZBPool",
+            {"ut": "7eea3edcaed734bea", "pageSize": 200, "sort": "fbt", "fid": "fbt", "po": 1},
+        )
+        pool_yzt = em_get(
+            "https://push2ex.eastmoney.com/getTopicYzPool",
+            {"ut": "7eea3edcaed734bea", "pageSize": 200, "sort": "fbt", "fid": "fbt", "po": 1},
+        )
 
-    zt = pool_zt.get("data", {}).get("pool", [])
-    zb = pool_zb.get("data", {}).get("pool", [])
-    yzt = pool_yzt.get("data", {}).get("pool", [])
+        zt = pool_zt.get("data", {}).get("pool", []) if isinstance(pool_zt, dict) else []
+        zb = pool_zb.get("data", {}).get("pool", []) if isinstance(pool_zb, dict) else []
+        yzt = pool_yzt.get("data", {}).get("pool", []) if isinstance(pool_yzt, dict) else []
 
-    n_zt = len(zt)
-    n_zb = len(zb)
-    n_yzt = len(yzt)
+        n_zt = len(zt)
+        n_zb = len(zb)
+        n_yzt = len(yzt)
 
-    # 炸板率
-    fail_rate = n_zb / (n_zt + n_zb) if (n_zt + n_zb) > 0 else 0
+        fail_rate = n_zb / (n_zt + n_zb) if (n_zt + n_zb) > 0 else 0
+        max_board = max((int(c.get("c", 0) or 0) for c in zt if isinstance(c, dict)), default=0)
+        surge_count = sum(1 for c in yzt if isinstance(c, dict) and c.get("fbt", 0))
+        promotion_rate = surge_count / n_yzt if n_yzt > 0 else 0
 
-    # 连板高度
-    max_board = max((c.get("c", 0) for c in zt), default=0)
-
-    # 晋级率：昨涨停今继续涨停 / 昨涨停总数
-    surge_count = sum(1 for c in yzt if c.get("fbt", 0) > 0)
-    promotion_rate = surge_count / n_yzt if n_yzt > 0 else 0
-
-    return {
-        "zt_count": n_zt,
-        "zb_count": n_zb,
-        "fail_rate": round(fail_rate, 4),
-        "max_board": max_board,
-        "yesterday_zt": n_yzt,
-        "promotion_rate": round(promotion_rate, 4),
-    }
+        return {
+            "zt_count": n_zt,
+            "zb_count": n_zb,
+            "fail_rate": round(fail_rate, 4),
+            "max_board": max_board,
+            "yesterday_zt": n_yzt,
+            "promotion_rate": round(promotion_rate, 4),
+        }
+    except Exception as e:
+        logger.warning(f"涨停情绪获取失败: {e}")
+        return {"zt_count": 0, "zb_count": 0, "fail_rate": 0, "max_board": 0, "yesterday_zt": 0, "promotion_rate": 0}
 
 
 # ─── 东财龙虎榜 ───────────────────────────────────────

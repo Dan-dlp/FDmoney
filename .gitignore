@@ -25,6 +25,10 @@ data_cache/
 .DS_Store
 Thumbs.db
 
+# Node
+node_modules/
+frontend/dist/
+
 # Jupyter
 .ipynb_checkpoints/
 
